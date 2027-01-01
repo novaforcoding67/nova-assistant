@@ -18,28 +18,36 @@ def run_voice_loop():
     engine = pyttsx3.init()
 
     with microphone as source:
+        print("[Calibrating mic for ambient noise...]")
         recognizer.adjust_for_ambient_noise(source, duration=1)
 
     speak_text(engine, "Nova voice listener is online. Say Hey Nova to wake me.")
 
     while True:
         try:
+            print("[Listening...]")
             with microphone as source:
-                audio = recognizer.listen(source, phrase_time_limit=6)
+                audio = recognizer.listen(source, timeout=5, phrase_time_limit=6)
             heard = recognizer.recognize_google(audio).strip()
+            print("[Heard]: " + heard)
             lowered = heard.lower()
-        except sr.UnknownValueError:
+        except sr.WaitTimeoutError:
             continue
-        except sr.RequestError:
+        except sr.UnknownValueError:
+            print("[Could not understand audio]")
+            continue
+        except sr.RequestError as error:
+            print("[Speech API error]: " + str(error))
             continue
         except KeyboardInterrupt:
             speak_text(engine, "Nova voice listener standing by.")
             break
 
-        if "hey nova" not in lowered:
+        if "hey nova" not in lowered and "nova" not in lowered:
             continue
 
-        after_wake = lowered.split("hey nova", 1)[1].strip()
+        wake = "hey nova" if "hey nova" in lowered else "nova"
+        after_wake = lowered.split(wake, 1)[1].strip()
         if not after_wake:
             speak_text(engine, "Yes, I am listening.")
             continue
